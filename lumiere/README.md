@@ -319,6 +319,3 @@ Encerre o servidor anterior com `Ctrl+C` no terminal correspondente ou use a por
 - Não há fluxo de reenvio de e-mail de confirmação implementado na interface.
 - O fluxo de agendamento cobre solicitação, acompanhamento, cancelamento e atualização de status; pagamentos, disponibilidade recorrente, notificações e gestão de galerias não fazem parte do escopo atual.
 
-## Créditos e contexto acadêmico
-
-Projeto desenvolvido como aplicação de agendamento de ensaios fotográficos. Para a apresentação ou entrega acadêmica, recomenda-se complementar este documento com os nomes dos integrantes, instituição, disciplina, docente, período letivo e licença definida pela equipe.
