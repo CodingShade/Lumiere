@@ -1,59 +1,173 @@
 # Lumiere
 
-Aplicação web para agendamento de ensaios fotográficos, construída com Next.js 16 (App Router), React, TypeScript, Tailwind CSS e Supabase.
+Aplicação web para apresentação e agendamento de ensaios fotográficos. O sistema reúne o catálogo de serviços, fotógrafos e locais, além de uma área autenticada para clientes, fotógrafos e administradores.
+
+Este documento descreve os requisitos, a instalação, a configuração do Supabase, os recursos disponíveis e os procedimentos para executar e validar o projeto.
+
+## Sumário
+
+- [Visão geral](#visão-geral)
+- [Tecnologias](#tecnologias)
+- [Requisitos](#requisitos)
+- [Instalação local](#instalação-local)
+- [Configuração do Supabase](#configuração-do-supabase)
+- [Variáveis de ambiente](#variáveis-de-ambiente)
+- [Contas, autenticação e permissões](#contas-autenticação-e-permissões)
+- [Funcionalidades e rotas](#funcionalidades-e-rotas)
+- [Modelo de dados](#modelo-de-dados)
+- [Comandos disponíveis](#comandos-disponíveis)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Solução de problemas](#solução-de-problemas)
+- [Segurança e publicação](#segurança-e-publicação)
+- [Limitações conhecidas](#limitações-conhecidas)
+
+## Visão geral
+
+O Lumiere foi desenvolvido para demonstrar um fluxo de agendamento de ensaios fotográficos de ponta a ponta:
+
+1. A pessoa visitante consulta a apresentação e os serviços disponíveis.
+2. O cliente cria uma conta e confirma o endereço de e-mail quando a confirmação estiver habilitada no Supabase.
+3. O cliente solicita um ensaio escolhendo serviço, fotógrafo, local, data e horário.
+4. A equipe acompanha as solicitações e atualiza o status do agendamento.
+5. Administradores mantêm os cadastros e as permissões na área administrativa.
+
+O horário de agendamento é apresentado no fuso de Brasília (`America/Sao_Paulo`). A disponibilidade é protegida no banco contra conflitos de horário do fotógrafo e do local.
+
+## Tecnologias
+
+- [Next.js 16](https://nextjs.org/) com App Router e Server Actions
+- [React 19](https://react.dev/) e [TypeScript](https://www.typescriptlang.org/)
+- [Tailwind CSS 4](https://tailwindcss.com/)
+- [Supabase](https://supabase.com/): PostgreSQL, Auth, Row Level Security (RLS) e API
+- [Zod](https://zod.dev/) para validação de dados
+- React Hook Form para formulários
+- date-fns e date-fns-tz para datas e fusos horários
 
 ## Requisitos
 
-- Node.js 22 ou superior.
-- Um projeto Supabase.
+- Node.js 22 ou superior (recomendado: versão LTS suportada pelo Next.js).
+- npm, incluído na instalação padrão do Node.js.
+- Um projeto Supabase com acesso ao Dashboard e ao SQL Editor.
+- Git, caso deseje clonar o repositório.
 
-## Configuração local
+## Instalação local
 
-No terminal, entre na pasta do app e instale as dependências:
+Na raiz do repositório, entre na pasta da aplicação:
 
 ```powershell
 cd lumiere
+```
+
+Instale as dependências:
+
+```powershell
 npm install
 ```
 
-Crie `.env.local` a partir do exemplo e configure a URL do projeto e uma chave pública:
+Crie o arquivo local de variáveis de ambiente:
 
 ```powershell
 Copy-Item .env.example .env.local
 ```
 
-Use `NEXT_PUBLIC_SUPABASE_URL` e uma das chaves aceitas:
+Preencha `.env.local` com os dados do Supabase conforme a seção [Variáveis de ambiente](#variáveis-de-ambiente). Esse arquivo é local e não deve ser enviado ao Git.
 
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — formato publishable atual do Supabase.
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — formato anon legado.
-
-O arquivo `.env.local` é ignorado pelo Git. Nunca adicione nele uma chave `service_role` ou outra chave secreta.
-
-## Preparar o banco Supabase
-
-No SQL Editor do projeto, execute os arquivos nesta ordem:
-
-1. [`supabase/schema.sql`](./supabase/schema.sql): extensões, enums, tabelas, índices de exclusão de conflito de horário, trigger de perfil, função de papel atual, grants, policies RLS e a view restrita de nomes de fotógrafos ativos para o formulário de agendamento.
-2. [`supabase/functions.sql`](./supabase/functions.sql): RPCs transacionais para cadastrar/excluir fotógrafos, atualizar/restaurar o papel associado e criar perfis de demonstração exclusivamente pelo servidor.
-3. [`supabase/seed.sql`](./supabase/seed.sql), opcional: três serviços e dois locais para demonstração.
-
-Se o schema já tiver sido aplicado antes das correções atuais, execute também [`supabase/fixes.sql`](./supabase/fixes.sql) para permitir locais externos sem endereço, atualizar o fallback do trigger de novos usuários e disponibilizar a view segura de nomes no formulário de agendamento. Atualize as RPCs executando novamente `supabase/functions.sql`.
-
-Para criar fotógrafos de demonstração, configure `SUPABASE_SERVICE_ROLE_KEY` em `.env.local` (sem prefixo `NEXT_PUBLIC_`; a chave nunca é enviada ao navegador) e execute `supabase/functions.sql` no SQL Editor. Reinicie o servidor local e use **Criar 3 fotógrafos de exemplo** em `/admin/fotografos`. As contas são marcadas como confirmadas sem envio de e-mail e recebem senhas aleatórias descartadas; para permitir login nelas, defina senhas pelo painel do Supabase.
-
-Em **Authentication → URL Configuration**, configure `http://localhost:3000` como URL local e permita `http://localhost:3000/auth/callback` como URL de redirecionamento. Para testar confirmação de e-mail, use uma caixa de entrada acessível; em desenvolvimento, a confirmação também pode ser desabilitada nas opções do provedor de e-mail do Supabase.
-
-Inicie o servidor local:
+Depois de preparar o banco seguindo [Configuração do Supabase](#configuração-do-supabase), inicie o servidor de desenvolvimento:
 
 ```powershell
 npm run dev
 ```
 
-O app fica disponível em <http://localhost:3000>.
+Abra <http://localhost:3000>. Caso a porta já esteja ocupada, o Next.js poderá iniciar em outra porta e informará o endereço no terminal. Use a URL informada também nas configurações de redirecionamento do Supabase.
 
-## Contas e papéis
+Para encerrar o servidor, pressione `Ctrl+C` no terminal em que `npm run dev` está rodando.
 
-O cadastro público cria contas pelo Supabase Auth. O trigger de `schema.sql` cria o perfil associado com papel `cliente`. Para promover uma conta de teste a administradora, depois de cadastrá-la, execute no SQL Editor:
+## Configuração do Supabase
+
+### 1. Criar e configurar o projeto
+
+Crie um projeto no Supabase e localize a URL e a chave pública em **Project Settings → API** (a localização exata dos menus pode variar conforme a versão do Dashboard).
+
+### 2. Criar as tabelas e políticas
+
+No **SQL Editor**, execute os arquivos do diretório `supabase` nesta ordem:
+
+1. [`supabase/schema.sql`](./supabase/schema.sql) — cria enums, tabelas, índices, trigger de perfil, função de leitura do papel, view de fotógrafos ativos, grants e políticas RLS.
+2. [`supabase/functions.sql`](./supabase/functions.sql) — cria as RPCs usadas para vincular e desvincular fotógrafos e para a criação controlada de contas de demonstração.
+3. [`supabase/seed.sql`](./supabase/seed.sql) — opcional; insere serviços e locais de exemplo para facilitar a avaliação.
+
+Execute o schema apenas uma vez em uma instalação nova. Se estiver atualizando um banco já existente, faça backup e leia os comentários e instruções de [`supabase/fixes.sql`](./supabase/fixes.sql) antes de aplicá-lo. Para atualizar as RPCs após mudanças, execute novamente `supabase/functions.sql`.
+
+### 3. Configurar autenticação e URLs
+
+Em **Authentication → URL Configuration**:
+
+- Configure **Site URL** para `http://localhost:3000` durante o desenvolvimento.
+- Adicione `http://localhost:3000/auth/callback` às URLs de redirecionamento permitidas.
+- Se o servidor iniciar em outra porta, por exemplo `3001`, adicione também a URL correspondente com essa porta.
+- Em produção, configure o domínio real da aplicação e suas URLs de callback HTTPS.
+
+O cadastro usa Supabase Auth. Quando a confirmação por e-mail está ligada, o usuário recebe um link que retorna à rota `/auth/callback`.
+
+### 4. Configurar envio de e-mail
+
+O SMTP padrão disponibilizado pelo Supabase é limitado para testes e pode não enviar para todos os endereços. Para uma entrega confiável, configure um provedor SMTP em **Authentication → SMTP Settings** e confira os limites em **Authentication → Rate Limits**. Se não chegar o e-mail:
+
+- Confira spam, promoções e filtros do provedor de e-mail.
+- Verifique se a conta já aparece em **Authentication → Users** e se está confirmada.
+- Consulte os logs de Auth no Dashboard.
+- Confirme o SMTP, os limites de envio e a URL de redirecionamento.
+
+Durante desenvolvimento local, a confirmação pode ser desabilitada nas opções do provedor de e-mail do Supabase. Faça isso apenas em ambiente de teste; em produção, mantenha as políticas adequadas de confirmação.
+
+## Variáveis de ambiente
+
+Configure `.env.local` na pasta `lumiere`:
+
+| Variável | Obrigatória | Uso |
+|---|---:|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Sim | URL do projeto Supabase. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Sim* | Chave pública publishable do Supabase. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sim* | Chave pública anon legada; use como alternativa à publishable. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Não | Acesso administrativo no servidor usado somente para criar fotógrafos de demonstração. |
+
+`*` Configure uma das duas chaves públicas. A aplicação aceita ambas e prioriza a chave anon se as duas estiverem preenchidas.
+
+Exemplo de formato (substitua pelos valores do seu projeto; não use os valores de exemplo literalmente):
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sua-chave-publica
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+```
+
+As variáveis com prefixo `NEXT_PUBLIC_` são disponibilizadas ao navegador e devem conter somente dados públicos apropriados. **Nunca** coloque a chave `service_role`, senha de banco, token SMTP ou outra credencial privada em uma variável `NEXT_PUBLIC_`, no código-fonte, em capturas de tela ou no repositório.
+
+Após alterar `.env.local`, reinicie o servidor de desenvolvimento.
+
+## Contas, autenticação e permissões
+
+### Cadastro e login
+
+- O cadastro público cria uma conta pelo Supabase Auth.
+- Um trigger do banco cria o perfil correspondente com o papel inicial `cliente`.
+- O login é feito com e-mail e senha.
+- O callback de confirmação de e-mail está em `/auth/callback`.
+- A sessão é atualizada pelo proxy do Next.js e as rotas privadas são protegidas por autenticação e papel.
+
+### Papéis disponíveis
+
+| Papel | Permissões principais |
+|---|---|
+| `cliente` | Solicitar e acompanhar seus próprios agendamentos. |
+| `fotografo` | Consultar a agenda e os agendamentos vinculados ao seu perfil. |
+| `admin` | Gerenciar serviços, locais, fotógrafos, usuários e status de agendamentos. |
+
+### Criar o primeiro administrador
+
+1. Cadastre uma conta pela interface do app.
+2. No SQL Editor do Supabase, execute o comando abaixo, substituindo o e-mail pelo endereço cadastrado:
 
 ```sql
 update public.profiles
@@ -61,48 +175,150 @@ set role = 'admin'
 where id = (
   select id
   from auth.users
-  where email = 'SEU_EMAIL'
+  where email = 'seu-email@exemplo.com'
 );
 ```
 
-Depois de alterar o papel, entre novamente no app para atualizar a sessão.
+3. Saia e entre novamente no app para renovar a sessão e carregar as permissões atualizadas.
 
-## Funcionalidades implementadas
+Execute essa alteração somente no projeto correto e para uma conta sob seu controle. A tabela `profiles` é protegida por RLS; não conceda papel administrativo por meio de operações públicas ou código no navegador.
 
-- Landing page em português, que carrega os serviços ativos do Supabase.
-- Cadastro, login com senha, logout e callback de confirmação de e-mail.
-- Proxy do Next.js 16 para atualizar a sessão e proteger rotas por papel.
-- Interface base responsiva, componentes compartilhados, estados de carregamento/erro/404 e formulários acessíveis.
-- CRUD de serviços em `/admin/servicos`, com validação Zod no servidor e no formulário, listagem responsiva, modal, feedback e bloqueio de exclusão quando existem agendamentos vinculados.
-- CRUD de locais em `/admin/locais`, com endereço obrigatório para estúdios e validação no servidor.
-- CRUD de fotógrafos em `/admin/fotografos`, com seleção de perfis de cliente disponíveis, validação de portfólio e alteração/restauração transacional do papel do perfil por RPC.
-- Criação opcional de três fotógrafos de demonstração em `/admin/fotografos`, por Auth Admin API exclusivamente no servidor; as contas ficam confirmadas sem receber e-mail e sem senha de acesso distribuída.
-- Solicitação de agendamento por clientes em `/agendamentos/novo`: opções ativas do Supabase, cálculo da duração pelo serviço, horário de Brasília e feedback para horários conflitantes ou indisponíveis.
-- Listagem e detalhes de agendamentos conforme o perfil autenticado, com cancelamento e atualização administrativa de status.
-- Agenda de ensaios para fotógrafos e resumo operacional no dashboard.
-- Administração de usuários em `/admin/usuarios`, incluindo alteração dos papéis cliente, fotógrafo e administrador.
-- Schemas SQL com RLS para os papéis previstos e dados de demonstração opcionais.
+### Contas de fotógrafos de demonstração
 
-## Estrutura principal
+A opção **Criar 3 fotógrafos de exemplo** em `/admin/fotografos` é opcional e requer `SUPABASE_SERVICE_ROLE_KEY` no servidor, além das funções de [`supabase/functions.sql`](./supabase/functions.sql) instaladas. As contas de demonstração são confirmadas sem envio de e-mail e recebem senhas aleatórias que não são exibidas nem distribuídas. Para utilizá-las em um teste de login, defina uma senha de forma segura pelo painel do Supabase.
 
-- `src/app`: rotas públicas, áreas autenticadas, páginas administrativas e callback de autenticação.
-- `src/actions`: Server Actions de autenticação e operações do domínio.
-- `src/components/admin` e `src/components/crud`: telas administrativas e peças compartilhadas dos CRUDs.
-- `src/components/forms` e `src/components/ui`: formulários e componentes reutilizáveis.
-- `src/lib`: clientes Supabase, autenticação, validações Zod e utilitários.
-- `src/proxy.ts`: renovação da sessão e redirecionamentos de acesso para Next.js 16.
-- `src/types/database.ts`: tipos das entidades e RPCs do banco.
-- `supabase`: schema, funções transacionais e seed.
+## Funcionalidades e rotas
 
-## Próximos passos
+### Área pública
 
-- Adicionar testes automatizados para formulários, permissões e operações no Supabase.
+| Rota | Descrição |
+|---|---|
+| `/` | Página inicial e apresentação dos serviços ativos. |
+| `/cadastro` | Criação de conta de cliente. |
+| `/login` | Autenticação por e-mail e senha. |
+| `/auth/callback` | Retorno do fluxo de confirmação do Supabase Auth. |
 
-## Comandos
+### Área do cliente e agenda
+
+| Rota | Descrição |
+|---|---|
+| `/dashboard` | Resumo da área autenticada e acesso às ações principais. |
+| `/agendamentos` | Lista de agendamentos disponíveis para o perfil autenticado. |
+| `/agendamentos/novo` | Solicitação de um ensaio com serviço, fotógrafo, local e horário. |
+| `/agendamentos/[id]` | Detalhes de um agendamento e ações permitidas ao usuário. |
+| `/fotografo/agenda` | Agenda dos ensaios para fotógrafos e administradores. |
+
+### Administração
+
+| Rota | Descrição |
+|---|---|
+| `/admin/servicos` | CRUD de serviços, incluindo duração, preço, fotos entregues e estado ativo. |
+| `/admin/locais` | CRUD de estúdios e locais externos; endereço obrigatório para estúdios. |
+| `/admin/fotografos` | CRUD de fotógrafos vinculados a perfis existentes de clientes. |
+| `/admin/usuarios` | Consulta de perfis e alteração dos papéis de usuário. |
+
+Os três CRUDs administrativos oferecem listagem responsiva, criação, edição, ativação/inativação e exclusão com confirmação. Registros que possuam agendamentos vinculados podem ter a exclusão bloqueada pelo banco; nesses casos, a orientação é desativá-los.
+
+No agendamento, a duração final é calculada no servidor a partir do serviço escolhido. O PostgreSQL impede sobreposição de horários não cancelados para o mesmo fotógrafo ou local, evitando conflito mesmo quando solicitações simultâneas chegam à aplicação.
+
+## Modelo de dados
+
+As entidades principais no schema são:
+
+- `profiles`: dados de perfil associados a uma conta do Supabase Auth e papel (`cliente`, `fotografo` ou `admin`).
+- `services`: pacotes de ensaio, duração, preço, quantidade de fotos e estado ativo.
+- `locations`: estúdios e locais externos.
+- `photographers`: especialidade, portfólio, estado ativo e vínculo com `profiles`.
+- `bookings`: cliente, fotógrafo, serviço, local, horário, estado e observações.
+- `photographer_directory`: view com os dados mínimos de fotógrafos ativos necessários para a seleção no formulário.
+
+O schema habilita Row Level Security (RLS). As regras restringem leitura e escrita de agendamentos aos participantes e administradores e reservam operações de administração aos papéis apropriados.
+
+## Comandos disponíveis
+
+Execute na pasta `lumiere`:
+
+| Comando | Finalidade |
+|---|---|
+| `npm run dev` | Inicia o servidor de desenvolvimento. |
+| `npm run lint` | Executa o ESLint. |
+| `npm run build` | Gera a versão otimizada e verifica a compilação e os tipos TypeScript. |
+| `npm start` | Inicia a versão de produção já compilada; execute `npm run build` antes. |
+
+## Estrutura do projeto
+
+```text
+lumiere/
+├── src/
+│   ├── actions/          # Server Actions: autenticação e operações do domínio
+│   ├── app/              # Rotas, layouts e páginas do Next.js
+│   ├── components/       # Formulários, componentes de UI e telas administrativas
+│   ├── lib/              # Supabase, autenticação, validações e utilitários
+│   ├── types/            # Tipos compartilhados e modelo do banco
+│   └── proxy.ts          # Atualização de sessão e proteção de rotas
+├── supabase/
+│   ├── schema.sql        # Estrutura do banco, RLS e funções base
+│   ├── functions.sql     # RPCs usadas pela aplicação
+│   ├── fixes.sql         # Ajustes para bancos já existentes
+│   └── seed.sql          # Dados opcionais de demonstração
+├── .env.example          # Modelo de variáveis de ambiente
+└── package.json          # Dependências e comandos
+```
+
+## Solução de problemas
+
+### `npm` não é reconhecido no PowerShell
+
+O Node.js/npm pode não estar no `PATH` do terminal atual. Instale o Node.js LTS ou habilite seu gerenciador de versões (por exemplo, FNM), feche e reabra o terminal e confira:
 
 ```powershell
-npm run dev
-npm run lint
-npm run build
-npm start
+node --version
+npm --version
 ```
+
+### O app redireciona para `/login` ou não conecta ao Supabase
+
+- Verifique se `NEXT_PUBLIC_SUPABASE_URL` e uma das chaves públicas estão preenchidas corretamente em `.env.local`.
+- Reinicie `npm run dev` depois de alterar as variáveis.
+- Confirme que as consultas e tabelas necessárias foram instaladas no projeto Supabase.
+- Verifique se a conta está autenticada e possui o papel necessário para a rota.
+
+### O cadastro não envia e-mail de confirmação
+
+- Confirme que o usuário não está confirmado em **Authentication → Users**.
+- Confira a caixa de spam e os logs de Auth.
+- O SMTP padrão do Supabase pode limitar os destinatários e a quantidade de mensagens; configure SMTP próprio para testes com outros destinatários e para produção.
+- Confira a URL do site e a allowlist de redirecionamento, incluindo `/auth/callback`.
+- O projeto não possui atualmente uma ação própria de reenvio de confirmação; use as opções administrativas do Supabase ou implemente o fluxo antes de depender dele em produção.
+
+### A página administrativa redireciona para o painel
+
+As rotas `/admin/*` requerem o papel `admin`. Promova uma conta controlada conforme [Criar o primeiro administrador](#criar-o-primeiro-administrador), encerre a sessão e entre novamente.
+
+### O CRUD informa que uma função SQL não existe
+
+Execute [`supabase/functions.sql`](./supabase/functions.sql) no SQL Editor. Se o banco foi criado com uma versão antiga do schema, revise e aplique também as instruções de [`supabase/fixes.sql`](./supabase/fixes.sql).
+
+### A porta 3000 já está sendo usada
+
+Encerre o servidor anterior com `Ctrl+C` no terminal correspondente ou use a porta alternativa indicada pelo Next.js. Atualize as URLs de redirecionamento no Supabase para incluir a porta efetivamente utilizada.
+
+## Segurança e publicação
+
+- Não versionar `.env.local` nem compartilhar valores secretos em issues, capturas de tela ou mensagens.
+- A chave `SUPABASE_SERVICE_ROLE_KEY` deve existir somente no ambiente de servidor e é opcional para a maioria dos fluxos.
+- Mantenha RLS habilitado e revise as policies antes de publicar alterações no schema.
+- Configure SMTP, URLs HTTPS, domínio e variáveis de ambiente próprios para produção.
+- Não desabilite confirmação de e-mail em produção sem avaliar os efeitos de segurança e operação.
+- Faça backup do banco antes de aplicar alterações SQL em um projeto com dados.
+- Use `npm run lint` e `npm run build` antes da entrega ou publicação.
+
+## Limitações conhecidas
+
+- Não há suíte de testes automatizados configurada no `package.json`; a validação disponível inclui lint e build.
+- Não há fluxo de reenvio de e-mail de confirmação implementado na interface.
+- O fluxo de agendamento cobre solicitação, acompanhamento, cancelamento e atualização de status; pagamentos, disponibilidade recorrente, notificações e gestão de galerias não fazem parte do escopo atual.
+
+## Créditos e contexto acadêmico
+
+Projeto desenvolvido como aplicação de agendamento de ensaios fotográficos. Para a apresentação ou entrega acadêmica, recomenda-se complementar este documento com os nomes dos integrantes, instituição, disciplina, docente, período letivo e licença definida pela equipe.
