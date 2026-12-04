@@ -7,25 +7,18 @@ import { createClient } from "@/lib/supabase/server";
 
 export default async function HomePage() {
   const env = getSupabaseEnv();
-  const catalog = env
+  const services = env
     ? await (async () => {
         const supabase = await createClient();
-        const [servicesResult, photographersResult] = await Promise.all([
-          supabase
-            .from("services")
-            .select("id, nome, descricao, duracao_min, preco, fotos_entregues, ativo, created_at")
-            .eq("ativo", true)
-            .order("preco"),
-          supabase
-            .from("photographer_directory")
-            .select("profile_id, nome, especialidade")
-            .order("nome"),
-        ]);
-        if (servicesResult.error) throw new Error(`Não foi possível carregar os serviços: ${servicesResult.error.message}`);
-        if (photographersResult.error) throw new Error(`Não foi possível carregar os fotógrafos: ${photographersResult.error.message}`);
-        return { services: servicesResult.data, photographers: photographersResult.data };
+        const { data, error } = await supabase
+          .from("services")
+          .select("id, nome, descricao, duracao_min, preco, fotos_entregues, ativo, created_at")
+          .eq("ativo", true)
+          .order("preco");
+        if (error) throw new Error(`Não foi possível carregar os serviços: ${error.message}`);
+        return data;
       })()
-    : { services: [], photographers: [] };
+    : [];
 
   return (
     <main>
@@ -61,9 +54,9 @@ export default async function HomePage() {
           </div>
           <p className="max-w-md text-sm leading-6 text-stone-600">Experiências criadas para celebrar pessoas, encontros e fases especiais.</p>
         </div>
-        {catalog.services.length ? (
+        {services.length ? (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {catalog.services.map((service) => (
+            {services.map((service) => (
               <article key={service.id} className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
                 <h3 className="font-serif text-2xl text-stone-900">{service.nome}</h3>
                 <p className="mt-3 min-h-12 text-sm leading-6 text-stone-600">{service.descricao ?? "Uma experiência fotográfica especial, pensada para você."}</p>
@@ -77,32 +70,6 @@ export default async function HomePage() {
         ) : (
           <p className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
             {env ? "Em breve, novos ensaios estarão disponíveis." : "Configure o Supabase para carregar os serviços disponíveis."}
-          </p>
-        )}
-      </section>
-
-      <section id="fotografos" className="mx-auto max-w-7xl px-5 pb-20">
-        <div className="mb-9 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#a9583b]">Conheça a equipe</p>
-            <h2 className="mt-2 font-serif text-4xl text-stone-900">Nossos fotógrafos</h2>
-          </div>
-          <p className="max-w-md text-sm leading-6 text-stone-600">Escolha quem vai registrar seus momentos especiais.</p>
-        </div>
-        {catalog.photographers.length ? (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {catalog.photographers.map((photographer) => (
-              <article key={photographer.profile_id} className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-                <h3 className="font-serif text-2xl text-stone-900">{photographer.nome}</h3>
-                <p className="mt-3 text-sm leading-6 text-stone-600">
-                  {photographer.especialidade || "Fotógrafo da equipe Lumiere"}
-                </p>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="rounded-2xl border border-dashed border-stone-300 bg-white p-8 text-center text-stone-600">
-            {env ? "Em breve, novos fotógrafos estarão disponíveis." : "Configure o Supabase para carregar os fotógrafos disponíveis."}
           </p>
         )}
       </section>
