@@ -94,9 +94,9 @@ No **SQL Editor**, execute os arquivos do diretório `supabase` nesta ordem:
 
 1. [`supabase/schema.sql`](./supabase/schema.sql) — cria enums, tabelas, índices, trigger de perfil, função de leitura do papel, view de fotógrafos ativos, grants e políticas RLS.
 2. [`supabase/functions.sql`](./supabase/functions.sql) — cria as RPCs usadas para vincular e desvincular fotógrafos e para a criação controlada de contas de demonstração.
-3. [`supabase/seed.sql`](./supabase/seed.sql) — insere serviços, locais e três fotógrafos de demonstração disponíveis para todos os clientes autenticados.
+3. [`supabase/seed.sql`](./supabase/seed.sql) — insere serviços, locais e três fotógrafos de demonstração.
 
-Execute o schema apenas uma vez em uma instalação nova. Execute `seed.sql` após schema e funções; ele pode ser executado novamente com segurança para garantir os dados de exemplo. Se estiver atualizando um banco já existente, faça backup e leia os comentários e instruções de [`supabase/fixes.sql`](./supabase/fixes.sql) antes de aplicá-lo. Para atualizar as RPCs após mudanças, execute novamente `supabase/functions.sql`.
+Execute o schema apenas uma vez em uma instalação nova. Execute `seed.sql` após schema e funções; ele pode ser executado novamente com segurança para garantir os dados de exemplo. Se estiver atualizando um banco já existente, faça backup e aplique [`supabase/fixes.sql`](./supabase/fixes.sql) para habilitar a leitura pública do catálogo. Para atualizar as RPCs após mudanças, execute novamente `supabase/functions.sql`.
 
 ### 3. Configurar autenticação e URLs
 
@@ -185,7 +185,7 @@ Execute essa alteração somente no projeto correto e para uma conta sob seu con
 
 ### Contas de fotógrafos de demonstração
 
-O `seed.sql` cria três fotógrafos ativos de demonstração, visíveis para clientes autenticados no formulário de agendamento. As contas são confirmadas sem envio de e-mail e não possuem uma senha utilizável; não é necessário entrar nelas para agendar. A opção administrativa de criação continua disponível e requer `SUPABASE_SERVICE_ROLE_KEY` no servidor, além das funções de [`supabase/functions.sql`](./supabase/functions.sql) instaladas.
+O `seed.sql` cria três fotógrafos ativos de demonstração, visíveis publicamente na página inicial e no formulário de agendamento. As contas são confirmadas sem envio de e-mail e não possuem uma senha utilizável; não é necessário entrar nelas para agendar. A opção administrativa de criação continua disponível e requer `SUPABASE_SERVICE_ROLE_KEY` no servidor, além das funções de [`supabase/functions.sql`](./supabase/functions.sql) instaladas.
 
 ## Funcionalidades e rotas
 
@@ -193,7 +193,7 @@ O `seed.sql` cria três fotógrafos ativos de demonstração, visíveis para cli
 
 | Rota | Descrição |
 |---|---|
-| `/` | Página inicial e apresentação dos serviços ativos. |
+| `/` | Página inicial e apresentação dos serviços e fotógrafos ativos. |
 | `/cadastro` | Criação de conta de cliente. |
 | `/login` | Autenticação por e-mail e senha. |
 | `/auth/callback` | Retorno do fluxo de confirmação do Supabase Auth. |

@@ -11,7 +11,13 @@ join public.profiles as profiles on profiles.id = photographers.profile_id
 where photographers.ativo = true;
 
 revoke all on public.photographer_directory from public, anon;
-grant select on public.photographer_directory to authenticated;
+grant select on public.photographer_directory to anon, authenticated;
+
+grant usage on schema public to anon;
+grant select on public.services to anon;
+drop policy if exists "services_read_public" on public.services;
+create policy "services_read_public"
+  on public.services for select to anon using (ativo = true);
 
 create or replace function public.handle_new_user()
 returns trigger

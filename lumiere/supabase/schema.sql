@@ -125,6 +125,8 @@ create policy "profiles_update_admin"
 
 create policy "services_read_authenticated"
   on public.services for select to authenticated using (true);
+create policy "services_read_public"
+  on public.services for select to anon using (ativo = true);
 create policy "services_write_admin"
   on public.services for all to authenticated
   using ((select public.current_role_name()) = 'admin')
@@ -164,6 +166,8 @@ create policy "bookings_update_admin"
   with check ((select public.current_role_name()) = 'admin');
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.profiles, public.services, public.locations, public.photographers, public.bookings to authenticated;
+grant usage on schema public to anon;
+grant select on public.services to anon;
 revoke all on public.photographer_directory from public, anon;
-grant select on public.photographer_directory to authenticated;
+grant select on public.photographer_directory to anon, authenticated;
 grant execute on function public.current_role_name() to authenticated;
