@@ -18,3 +18,74 @@ from (values
 where not exists (
   select 1 from public.locations existing where existing.nome = seed.nome
 );
+
+with demo_users (id, email, nome, especialidade) as (
+  values
+    ('00000000-0000-4000-8000-000000000001'::uuid, 'ana.demo@lumiere.example.com', 'Ana Clara Souza', 'Retratos e família'),
+    ('00000000-0000-4000-8000-000000000002'::uuid, 'bruno.demo@lumiere.example.com', 'Bruno Martins', 'Eventos e retratos'),
+    ('00000000-0000-4000-8000-000000000003'::uuid, 'camila.demo@lumiere.example.com', 'Camila Rocha', 'Casais e lifestyle')
+)
+insert into auth.users (
+  instance_id,
+  id,
+  aud,
+  role,
+  email,
+  encrypted_password,
+  email_confirmed_at,
+  raw_app_meta_data,
+  raw_user_meta_data,
+  created_at,
+  updated_at
+)
+select
+  '00000000-0000-0000-0000-000000000000'::uuid,
+  demo.id,
+  'authenticated',
+  'authenticated',
+  demo.email,
+  '',
+  now(),
+  jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'), 'lumiere_demo_photographer', true),
+  jsonb_build_object('nome', demo.nome),
+  now(),
+  now()
+from demo_users as demo
+where not exists (
+  select 1
+  from auth.users as existing
+  where lower(existing.email) = demo.email
+)
+on conflict do nothing;
+
+with demo_users (email, nome, especialidade) as (
+  values
+    ('ana.demo@lumiere.example.com', 'Ana Clara Souza', 'Retratos e família'),
+    ('bruno.demo@lumiere.example.com', 'Bruno Martins', 'Eventos e retratos'),
+    ('camila.demo@lumiere.example.com', 'Camila Rocha', 'Casais e lifestyle')
+)
+insert into public.profiles (id, nome, role)
+select users.id, demo.nome, 'fotografo'
+from demo_users as demo
+join auth.users as users on lower(users.email) = demo.email
+where users.raw_app_meta_data ->> 'lumiere_demo_photographer' = 'true'
+on conflict (id) do update
+  set nome = excluded.nome,
+      role = excluded.role;
+
+with demo_users (email, nome, especialidade) as (
+  values
+    ('ana.demo@lumiere.example.com', 'Ana Clara Souza', 'Retratos e família'),
+    ('bruno.demo@lumiere.example.com', 'Bruno Martins', 'Eventos e retratos'),
+    ('camila.demo@lumiere.example.com', 'Camila Rocha', 'Casais e lifestyle')
+)
+insert into public.photographers (profile_id, especialidade, portfolio_url, ativo)
+select profiles.id, demo.especialidade, null, true
+from demo_users as demo
+join auth.users as users on lower(users.email) = demo.email
+join public.profiles as profiles on profiles.id = users.id
+where users.raw_app_meta_data ->> 'lumiere_demo_photographer' = 'true'
+on conflict (profile_id) do update
+  set especialidade = excluded.especialidade,
+      portfolio_url = excluded.portfolio_url,
+      ativo = excluded.ativo;
