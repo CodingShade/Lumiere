@@ -38,9 +38,8 @@ export type Photographer = {
   created_at: string;
 };
 
-export type PhotographerWithProfile = Photographer & {
-  profiles: Pick<Profile, "nome" | "telefone">;
-};
+export type PhotographerManagementEntry = Photographer & { nome: string };
+export type AvailablePhotographerProfile = Pick<Profile, "id" | "nome">;
 
 export type PhotographerDirectoryEntry = Pick<Photographer, "profile_id" | "especialidade"> & {
   nome: string;
@@ -108,6 +107,14 @@ export type Database = {
     Views: {
       photographer_directory: {
         Row: PhotographerDirectoryEntry;
+        Relationships: [];
+      };
+      photographer_management_directory: {
+        Row: PhotographerManagementEntry;
+        Relationships: [];
+      };
+      available_photographer_profiles: {
+        Row: AvailablePhotographerProfile;
         Relationships: [];
       };
     };

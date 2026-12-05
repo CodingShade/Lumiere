@@ -2,11 +2,18 @@ import Link from "next/link";
 import type { UserRole } from "@/types/database";
 
 export function Sidebar({ role }: { role: UserRole }) {
-  const items = role === "admin"
-    ? [["/admin/servicos", "Serviços"], ["/admin/locais", "Locais"], ["/admin/fotografos", "Fotógrafos"], ["/admin/usuarios", "Usuários"]]
-    : role === "fotografo"
+  const catalogItems = [
+    ["/admin/servicos", "Serviços"],
+    ["/admin/locais", "Locais"],
+    ["/admin/fotografos", "Fotógrafos"],
+  ];
+  const items = [
+    ...(role === "admin" ? [] : role === "fotografo"
       ? [["/fotografo/agenda", "Minha agenda"]]
-      : [["/agendamentos", "Agendamentos"], ["/agendamentos/novo", "Novo agendamento"]];
+      : [["/agendamentos", "Agendamentos"], ["/agendamentos/novo", "Novo agendamento"]]),
+    ...catalogItems,
+    ...(role === "admin" ? [["/admin/usuarios", "Usuários"]] : []),
+  ];
 
   return (
     <aside className="hidden w-56 shrink-0 rounded-2xl border border-stone-200 bg-white p-4 md:block">

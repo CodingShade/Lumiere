@@ -37,14 +37,14 @@ function revalidatePhotographers() {
   revalidatePath("/admin/fotografos");
 }
 
-async function authorizeAdmin() {
-  const { role } = await getCurrentUser();
-  return role === "admin" ? null : "Apenas administradores podem gerenciar fotógrafos.";
+async function authorizeAuthenticated() {
+  const { user, role } = await getCurrentUser();
+  return user && role ? null : "Entre na sua conta para gerenciar fotógrafos.";
 }
 
 export async function createPhotographer(formData: FormData): Promise<PhotographerActionResult> {
   try {
-    const authorizationError = await authorizeAdmin();
+    const authorizationError = await authorizeAuthenticated();
     if (authorizationError) return { success: false, error: authorizationError };
 
     const parsed = readPhotographerForm(formData);
@@ -92,7 +92,7 @@ export async function updatePhotographer(
   formData: FormData,
 ): Promise<PhotographerActionResult> {
   try {
-    const authorizationError = await authorizeAdmin();
+    const authorizationError = await authorizeAuthenticated();
     if (authorizationError) return { success: false, error: authorizationError };
 
     const profileId = validateProfileId(id);
@@ -129,7 +129,7 @@ export async function updatePhotographer(
 
 export async function deletePhotographer(id: string): Promise<PhotographerActionResult> {
   try {
-    const authorizationError = await authorizeAdmin();
+    const authorizationError = await authorizeAuthenticated();
     if (authorizationError) return { success: false, error: authorizationError };
 
     const profileId = validateProfileId(id);

@@ -29,14 +29,14 @@ function revalidateLocations() {
   revalidatePath("/admin/locais");
 }
 
-async function authorizeAdmin() {
-  const { role } = await getCurrentUser();
-  return role === "admin" ? null : "Apenas administradores podem gerenciar locais.";
+async function authorizeAuthenticated() {
+  const { user, role } = await getCurrentUser();
+  return user && role ? null : "Entre na sua conta para gerenciar locais.";
 }
 
 export async function createLocation(formData: FormData): Promise<LocationActionResult> {
   try {
-    const authorizationError = await authorizeAdmin();
+    const authorizationError = await authorizeAuthenticated();
     if (authorizationError) return { success: false, error: authorizationError };
 
     const parsed = readLocationForm(formData);
@@ -71,7 +71,7 @@ export async function updateLocation(
   formData: FormData,
 ): Promise<LocationActionResult> {
   try {
-    const authorizationError = await authorizeAdmin();
+    const authorizationError = await authorizeAuthenticated();
     if (authorizationError) return { success: false, error: authorizationError };
 
     const parsedId = validateLocationId(id);
@@ -107,7 +107,7 @@ export async function updateLocation(
 
 export async function deleteLocation(id: string): Promise<LocationActionResult> {
   try {
-    const authorizationError = await authorizeAdmin();
+    const authorizationError = await authorizeAuthenticated();
     if (authorizationError) return { success: false, error: authorizationError };
 
     const parsedId = validateLocationId(id);

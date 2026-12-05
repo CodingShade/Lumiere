@@ -8,15 +8,15 @@ import {
   type PhotographerFormInput,
   type PhotographerInput,
 } from "@/lib/validations/photographer";
-import type { PhotographerWithProfile, Profile } from "@/types/database";
+import type { AvailablePhotographerProfile, PhotographerManagementEntry } from "@/types/database";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Toast } from "@/components/ui/Toast";
 
 type Props = {
-  photographer?: PhotographerWithProfile;
-  availableProfiles: Profile[];
+  photographer?: PhotographerManagementEntry;
+  availableProfiles: AvailablePhotographerProfile[];
   onSave: (values: PhotographerInput) => Promise<PhotographerActionResult>;
   onCancel: () => void;
 };
@@ -62,8 +62,7 @@ export function PhotographerForm({
           <>
             <Select id="photographer-profile" value={photographer.profile_id} disabled aria-describedby="photographer-profile-help">
               <option value={photographer.profile_id}>
-                {photographer.profiles.nome}
-                {photographer.profiles.telefone ? ` · ${photographer.profiles.telefone}` : ""}
+                {photographer.nome}
               </option>
             </Select>
             <input type="hidden" {...register("profile_id")} />
@@ -81,7 +80,7 @@ export function PhotographerForm({
               <option value="">Selecione um usuário</option>
               {availableProfiles.map((profile) => (
                 <option key={profile.id} value={profile.id}>
-                  {profile.nome}{profile.telefone ? ` · ${profile.telefone}` : ""}
+                  {profile.nome}
                 </option>
               ))}
             </Select>

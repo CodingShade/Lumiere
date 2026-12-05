@@ -96,7 +96,7 @@ No **SQL Editor**, execute os arquivos do diretório `supabase` nesta ordem:
 2. [`supabase/functions.sql`](./supabase/functions.sql) — cria as RPCs usadas para vincular e desvincular fotógrafos e para a criação controlada de contas de demonstração.
 3. [`supabase/seed.sql`](./supabase/seed.sql) — insere serviços, locais e três fotógrafos de demonstração disponíveis para todos os clientes autenticados.
 
-Execute o schema apenas uma vez em uma instalação nova. Execute `seed.sql` após schema e funções; ele pode ser executado novamente com segurança para garantir os dados de exemplo. Se estiver atualizando um banco já existente, faça backup e leia os comentários e instruções de [`supabase/fixes.sql`](./supabase/fixes.sql) antes de aplicá-lo. Para atualizar as RPCs após mudanças, execute novamente `supabase/functions.sql`.
+Execute o schema apenas uma vez em uma instalação nova. Execute `seed.sql` após schema e funções; ele pode ser executado novamente com segurança para garantir os dados de exemplo. Se estiver atualizando um banco já existente, faça backup e execute [`supabase/fixes.sql`](./supabase/fixes.sql) e `supabase/functions.sql` para aplicar as permissões e views atualizadas.
 
 ### 3. Configurar autenticação e URLs
 
@@ -160,8 +160,8 @@ Após alterar `.env.local`, reinicie o servidor de desenvolvimento.
 
 | Papel | Permissões principais |
 |---|---|
-| `cliente` | Solicitar e acompanhar seus próprios agendamentos. |
-| `fotografo` | Consultar a agenda e os agendamentos vinculados ao seu perfil. |
+| `cliente` | Solicitar e acompanhar seus próprios agendamentos; gerenciar serviços, locais e fotógrafos. |
+| `fotografo` | Consultar a agenda e os agendamentos vinculados ao seu perfil; gerenciar serviços, locais e fotógrafos. |
 | `admin` | Gerenciar serviços, locais, fotógrafos, usuários e status de agendamentos. |
 
 ### Criar o primeiro administrador
@@ -212,12 +212,12 @@ O `seed.sql` cria três fotógrafos ativos de demonstração, visíveis para cli
 
 | Rota | Descrição |
 |---|---|
-| `/admin/servicos` | CRUD de serviços, incluindo duração, preço, fotos entregues e estado ativo. |
-| `/admin/locais` | CRUD de estúdios e locais externos; endereço obrigatório para estúdios. |
-| `/admin/fotografos` | CRUD de fotógrafos vinculados a perfis existentes de clientes. |
+| `/admin/servicos` | CRUD compartilhado de serviços, disponível a qualquer usuário autenticado. |
+| `/admin/locais` | CRUD compartilhado de estúdios e locais externos; disponível a qualquer usuário autenticado. |
+| `/admin/fotografos` | CRUD compartilhado de fotógrafos; disponível a qualquer usuário autenticado. |
 | `/admin/usuarios` | Consulta de perfis e alteração dos papéis de usuário. |
 
-Os três CRUDs administrativos oferecem listagem responsiva, criação, edição, ativação/inativação e exclusão com confirmação. Registros que possuam agendamentos vinculados podem ter a exclusão bloqueada pelo banco; nesses casos, a orientação é desativá-los.
+Os CRUDs de serviços, locais e fotógrafos oferecem listagem responsiva, criação, edição, ativação/inativação e exclusão com confirmação a todos os usuários autenticados. A gestão de usuários e a alteração de status de agendamentos continuam restritas a administradores. Registros com agendamentos vinculados podem ter a exclusão bloqueada pelo banco; nesses casos, desative-os.
 
 No agendamento, a duração final é calculada no servidor a partir do serviço escolhido. O PostgreSQL impede sobreposição de horários não cancelados para o mesmo fotógrafo ou local, evitando conflito mesmo quando solicitações simultâneas chegam à aplicação.
 
@@ -231,8 +231,9 @@ As entidades principais no schema são:
 - `photographers`: especialidade, portfólio, estado ativo e vínculo com `profiles`.
 - `bookings`: cliente, fotógrafo, serviço, local, horário, estado e observações.
 - `photographer_directory`: view com os dados mínimos de fotógrafos ativos necessários para a seleção no formulário.
+- `photographer_management_directory` e `available_photographer_profiles`: views autenticadas com os dados mínimos para gerenciar fotógrafos sem expor telefones de clientes. Os nomes de clientes elegíveis ficam visíveis aos usuários autenticados para que possam ser vinculados como fotógrafos.
 
-O schema habilita Row Level Security (RLS). As regras restringem leitura e escrita de agendamentos aos participantes e administradores e reservam operações de administração aos papéis apropriados.
+O schema habilita Row Level Security (RLS). Todos os usuários autenticados podem gerenciar serviços, locais e fotógrafos; as operações de gestão de usuários e de status de agendamentos permanecem exclusivas de administradores. As regras de agendamento continuam limitando os registros aos participantes e administradores.
 
 ## Comandos disponíveis
 

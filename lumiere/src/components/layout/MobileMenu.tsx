@@ -9,32 +9,20 @@ import { signOut } from "@/actions/auth";
 type Props = { role: UserRole | null };
 
 function linksForRole(role: UserRole | null) {
-  if (role === "admin") {
-    return [
-      { href: "/dashboard", label: "Painel" },
-      { href: "/agendamentos", label: "Agendamentos" },
-      { href: "/admin/servicos", label: "Serviços" },
-      { href: "/admin/locais", label: "Locais" },
-      { href: "/admin/fotografos", label: "Fotógrafos" },
-      { href: "/admin/usuarios", label: "Usuários" },
-      { href: "/fotografo/agenda", label: "Minha agenda" },
-    ];
-  }
-  if (role === "fotografo") {
-    return [
-      { href: "/dashboard", label: "Painel" },
-      { href: "/agendamentos", label: "Agendamentos" },
-      { href: "/fotografo/agenda", label: "Minha agenda" },
-    ];
-  }
-  if (role === "cliente") {
-    return [
-      { href: "/dashboard", label: "Painel" },
-      { href: "/agendamentos", label: "Agendamentos" },
-      { href: "/agendamentos/novo", label: "Novo agendamento" },
-    ];
-  }
-  return [];
+  if (!role) return [];
+
+  const links = [
+    { href: "/dashboard", label: "Painel" },
+    { href: "/agendamentos", label: "Agendamentos" },
+    { href: "/admin/servicos", label: "Serviços" },
+    { href: "/admin/locais", label: "Locais" },
+    { href: "/admin/fotografos", label: "Fotógrafos" },
+  ];
+
+  if (role === "cliente") links.splice(2, 0, { href: "/agendamentos/novo", label: "Novo agendamento" });
+  if (role === "fotografo" || role === "admin") links.push({ href: "/fotografo/agenda", label: "Minha agenda" });
+  if (role === "admin") links.push({ href: "/admin/usuarios", label: "Usuários" });
+  return links;
 }
 
 export function MobileMenu({ role }: Props) {

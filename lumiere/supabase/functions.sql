@@ -13,8 +13,8 @@ declare
   target_role public.user_role;
   created_photographer public.photographers;
 begin
-  if public.current_role_name() is distinct from 'admin' then
-    raise exception using errcode = '42501', message = 'Apenas administradores podem gerenciar fotógrafos.';
+  if (select auth.uid()) is null then
+    raise exception using errcode = '42501', message = 'Entre na sua conta para gerenciar fotógrafos.';
   end if;
 
   select profile.role
@@ -56,8 +56,8 @@ as $$
 declare
   deleted_photographer public.photographers;
 begin
-  if public.current_role_name() is distinct from 'admin' then
-    raise exception using errcode = '42501', message = 'Apenas administradores podem gerenciar fotógrafos.';
+  if (select auth.uid()) is null then
+    raise exception using errcode = '42501', message = 'Entre na sua conta para gerenciar fotógrafos.';
   end if;
 
   delete from public.photographers

@@ -14,6 +14,8 @@ export async function proxy(request: NextRequest) {
     || pathname.startsWith("/agendamentos")
     || pathname.startsWith("/admin")
     || pathname.startsWith("/fotografo");
+  const sharedCatalogRoute = ["/admin/servicos", "/admin/locais", "/admin/fotografos"]
+    .some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
   if (protectedRoute && !user) {
     const loginUrl = new URL("/login", request.url);
@@ -23,7 +25,7 @@ export async function proxy(request: NextRequest) {
   if (user && (pathname === "/login" || pathname === "/cadastro")) {
     return redirectWithSession(response, new URL("/dashboard", request.url));
   }
-  if (pathname.startsWith("/admin") && role !== "admin") {
+  if (pathname.startsWith("/admin") && !sharedCatalogRoute && role !== "admin") {
     return redirectWithSession(response, new URL("/dashboard", request.url));
   }
   if (pathname.startsWith("/fotografo") && role !== "fotografo" && role !== "admin") {

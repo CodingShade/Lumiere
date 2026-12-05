@@ -49,6 +49,29 @@ from public.photographers as photographers
 join public.profiles as profiles on profiles.id = photographers.profile_id
 where photographers.ativo = true;
 
+create view public.photographer_management_directory as
+select
+  photographers.profile_id,
+  profiles.nome,
+  photographers.especialidade,
+  photographers.portfolio_url,
+  photographers.ativo,
+  photographers.created_at
+from public.photographers as photographers
+join public.profiles as profiles on profiles.id = photographers.profile_id;
+
+create view public.available_photographer_profiles as
+select
+  profiles.id,
+  profiles.nome
+from public.profiles as profiles
+where profiles.role = 'cliente'
+  and not exists (
+    select 1
+    from public.photographers as photographers
+    where photographers.profile_id = profiles.id
+  );
+
 create table public.bookings (
   id uuid primary key default gen_random_uuid(),
   client_id uuid not null references public.profiles (id),
@@ -125,24 +148,24 @@ create policy "profiles_update_admin"
 
 create policy "services_read_authenticated"
   on public.services for select to authenticated using (true);
-create policy "services_write_admin"
+create policy "services_manage_authenticated"
   on public.services for all to authenticated
-  using ((select public.current_role_name()) = 'admin')
-  with check ((select public.current_role_name()) = 'admin');
+  using (true)
+  with check (true);
 
 create policy "locations_read_authenticated"
   on public.locations for select to authenticated using (true);
-create policy "locations_write_admin"
+create policy "locations_manage_authenticated"
   on public.locations for all to authenticated
-  using ((select public.current_role_name()) = 'admin')
-  with check ((select public.current_role_name()) = 'admin');
+  using (true)
+  with check (true);
 
 create policy "photographers_read_authenticated"
   on public.photographers for select to authenticated using (true);
-create policy "photographers_write_admin"
+create policy "photographers_manage_authenticated"
   on public.photographers for all to authenticated
-  using ((select public.current_role_name()) = 'admin')
-  with check ((select public.current_role_name()) = 'admin');
+  using (true)
+  with check (true);
 
 create policy "bookings_read_participants"
   on public.bookings for select to authenticated
@@ -166,4 +189,8 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.profiles, public.services, public.locations, public.photographers, public.bookings to authenticated;
 revoke all on public.photographer_directory from public, anon;
 grant select on public.photographer_directory to authenticated;
+revoke all on public.photographer_management_directory from public, anon;
+grant select on public.photographer_management_directory to authenticated;
+revoke all on public.available_photographer_profiles from public, anon;
+grant select on public.available_photographer_profiles to authenticated;
 grant execute on function public.current_role_name() to authenticated;

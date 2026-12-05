@@ -17,7 +17,7 @@ export function Navbar({ role }: Props) {
               <Link href="/dashboard" className="text-sm text-stone-700 hover:text-[#bd6948]">Painel</Link>
               <Link href="/agendamentos" className="text-sm text-stone-700 hover:text-[#bd6948]">Agendamentos</Link>
               {(role === "fotografo" || role === "admin") && <Link href="/fotografo/agenda" className="text-sm text-stone-700 hover:text-[#bd6948]">Agenda</Link>}
-              {role === "admin" && <Link href="/admin/servicos" className="text-sm text-stone-700 hover:text-[#bd6948]">Administração</Link>}
+              <Link href="/admin/servicos" className="text-sm text-stone-700 hover:text-[#bd6948]">{role === "admin" ? "Administração" : "Cadastros"}</Link>
               <form action={signOut}><Button type="submit" variant="ghost">Sair</Button></form>
             </>
           ) : (

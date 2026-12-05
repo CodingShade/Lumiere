@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { createPhotographer, deletePhotographer, updatePhotographer, type PhotographerActionResult } from "@/actions/photographers";
 import { createDemoPhotographers } from "@/actions/demo-photographers";
 import type { PhotographerInput } from "@/lib/validations/photographer";
-import type { PhotographerWithProfile, Profile } from "@/types/database";
+import type { AvailablePhotographerProfile, PhotographerManagementEntry } from "@/types/database";
 import { PhotographerForm } from "@/components/forms/PhotographerForm";
 import { CrudActions } from "@/components/crud/CrudActions";
 import { CrudEmptyState } from "@/components/crud/CrudEmptyState";
@@ -18,7 +18,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Table } from "@/components/ui/Table";
 import { Toast } from "@/components/ui/Toast";
 
-type EditorState = "novo" | PhotographerWithProfile | null;
+type EditorState = "novo" | PhotographerManagementEntry | null;
 type Feedback = { variant: "success" | "error"; message: string };
 
 function photographerFormData(values: PhotographerInput) {
@@ -33,17 +33,19 @@ function photographerFormData(values: PhotographerInput) {
 export function PhotographerManager({
   photographers,
   availableProfiles,
+  canManageDemo,
   canCreateDemo,
   loadError,
 }: {
-  photographers: PhotographerWithProfile[];
-  availableProfiles: Profile[];
+  photographers: PhotographerManagementEntry[];
+  availableProfiles: AvailablePhotographerProfile[];
+  canManageDemo: boolean;
   canCreateDemo: boolean;
   loadError?: string;
 }) {
   const router = useRouter();
   const [editor, setEditor] = useState<EditorState>(null);
-  const [deleteTarget, setDeleteTarget] = useState<PhotographerWithProfile | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<PhotographerManagementEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -123,8 +125,8 @@ export function PhotographerManager({
     setDemoError(null);
     setDemoDialogOpen(true);
   };
-  const openEdit = (photographer: PhotographerWithProfile) => { setFeedback(null); setEditor(photographer); };
-  const openDelete = (photographer: PhotographerWithProfile) => {
+  const openEdit = (photographer: PhotographerManagementEntry) => { setFeedback(null); setEditor(photographer); };
+  const openDelete = (photographer: PhotographerManagementEntry) => {
     setFeedback(null);
     setDeleteError(null);
     setDeleteTarget(photographer);
@@ -138,11 +140,13 @@ export function PhotographerManager({
         </div>
         <div className="grid gap-3 sm:flex sm:items-center sm:justify-between">
           <CrudHeader count={photographers.length} singular="fotógrafo cadastrado" plural="fotógrafos cadastrados" createLabel="Novo fotógrafo" onCreate={openCreate} />
-          <Button type="button" variant="secondary" disabled={!canCreateDemo} onClick={openDemoDialog}>
-            Criar 3 fotógrafos de exemplo
-          </Button>
+          {canManageDemo && (
+            <Button type="button" variant="secondary" disabled={!canCreateDemo} onClick={openDemoDialog}>
+              Criar 3 fotógrafos de exemplo
+            </Button>
+          )}
         </div>
-        {!canCreateDemo && (
+        {canManageDemo && !canCreateDemo && (
           <Toast variant="info">
             Configure SUPABASE_SERVICE_ROLE_KEY no servidor para habilitar a criação de contas de demonstração.
           </Toast>
@@ -164,7 +168,6 @@ export function PhotographerManager({
                 <thead className="bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
                   <tr>
                     <th scope="col" className="px-5 py-3">Nome</th>
-                    <th scope="col" className="px-5 py-3">Telefone</th>
                     <th scope="col" className="px-5 py-3">Especialidade</th>
                     <th scope="col" className="px-5 py-3">Portfólio</th>
                     <th scope="col" className="px-5 py-3">Status</th>
@@ -174,8 +177,7 @@ export function PhotographerManager({
                 <tbody className="divide-y divide-stone-100">
                   {photographers.map((photographer) => (
                     <tr key={photographer.profile_id} className="hover:bg-stone-50/70">
-                      <td className="px-5 py-4 font-medium text-stone-900">{photographer.profiles.nome}</td>
-                      <td className="px-5 py-4 text-stone-600">{photographer.profiles.telefone || "—"}</td>
+                      <td className="px-5 py-4 font-medium text-stone-900">{photographer.nome}</td>
                       <td className="px-5 py-4 text-stone-600">{photographer.especialidade || "—"}</td>
                       <td className="px-5 py-4 text-stone-600">
                         {photographer.portfolio_url
@@ -183,7 +185,7 @@ export function PhotographerManager({
                           : "—"}
                       </td>
                       <td className="px-5 py-4"><StatusBadge active={photographer.ativo} /></td>
-                      <td className="px-5 py-4"><CrudActions nome={`fotógrafo ${photographer.profiles.nome}`} onEdit={() => openEdit(photographer)} onDelete={() => openDelete(photographer)} /></td>
+                      <td className="px-5 py-4"><CrudActions nome={`fotógrafo ${photographer.nome}`} onEdit={() => openEdit(photographer)} onDelete={() => openDelete(photographer)} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -195,8 +197,7 @@ export function PhotographerManager({
                   <li key={photographer.profile_id} className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <h2 className="font-semibold text-stone-900">{photographer.profiles.nome}</h2>
-                        <p className="mt-1 text-sm text-stone-600">{photographer.profiles.telefone || "Telefone não informado"}</p>
+                        <h2 className="font-semibold text-stone-900">{photographer.nome}</h2>
                       </div>
                       <StatusBadge active={photographer.ativo} />
                     </div>
@@ -205,7 +206,7 @@ export function PhotographerManager({
                       <a href={photographer.portfolio_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm text-[#a9583b] underline">Abrir portfólio</a>
                     )}
                     <div className="mt-4 border-t border-stone-100 pt-3">
-                      <CrudActions nome={`fotógrafo ${photographer.profiles.nome}`} onEdit={() => openEdit(photographer)} onDelete={() => openDelete(photographer)} />
+                      <CrudActions nome={`fotógrafo ${photographer.nome}`} onEdit={() => openEdit(photographer)} onDelete={() => openDelete(photographer)} />
                     </div>
                   </li>
                 ))}
@@ -236,7 +237,7 @@ export function PhotographerManager({
         onCancel={() => { setDeleteTarget(null); setDeleteError(null); }}
         onConfirm={confirmDelete}
       >
-        {deleteTarget && <>Tem certeza de que deseja excluir <strong>{deleteTarget.profiles.nome}</strong>? O perfil voltará a ser de cliente.</>}
+        {deleteTarget && <>Tem certeza de que deseja excluir <strong>{deleteTarget.nome}</strong>? O perfil voltará a ser de cliente.</>}
       </ConfirmDialog>
 
       <ConfirmDialog

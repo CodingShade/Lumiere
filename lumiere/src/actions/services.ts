@@ -22,9 +22,9 @@ function readServiceForm(formData: FormData) {
   });
 }
 
-async function authorizeAdmin(): Promise<string | null> {
-  const { role } = await getCurrentUser();
-  return role === "admin" ? null : "Apenas administradores podem gerenciar serviços.";
+async function authorizeAuthenticated(): Promise<string | null> {
+  const { user, role } = await getCurrentUser();
+  return user && role ? null : "Entre na sua conta para gerenciar serviços.";
 }
 
 function refreshServicePages() {
@@ -39,7 +39,7 @@ function validateServiceId(id: string) {
 
 export async function createService(formData: FormData): Promise<ServiceActionResult> {
   try {
-    const authorizationError = await authorizeAdmin();
+    const authorizationError = await authorizeAuthenticated();
     if (authorizationError) return { success: false, error: authorizationError };
 
     const parsed = readServiceForm(formData);
@@ -73,7 +73,7 @@ export async function updateService(
   formData: FormData,
 ): Promise<ServiceActionResult> {
   try {
-    const authorizationError = await authorizeAdmin();
+    const authorizationError = await authorizeAuthenticated();
     if (authorizationError) return { success: false, error: authorizationError };
 
     const parsedId = validateServiceId(id);
@@ -108,7 +108,7 @@ export async function updateService(
 
 export async function deleteService(id: string): Promise<ServiceActionResult> {
   try {
-    const authorizationError = await authorizeAdmin();
+    const authorizationError = await authorizeAuthenticated();
     if (authorizationError) return { success: false, error: authorizationError };
 
     const parsedId = validateServiceId(id);

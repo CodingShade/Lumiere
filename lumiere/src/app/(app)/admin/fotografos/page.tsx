@@ -1,5 +1,6 @@
 import { PhotographerManager } from "@/components/admin/PhotographerManager";
 import { PagePlaceholder } from "@/components/layout/PagePlaceholder";
+import { getCurrentUser } from "@/lib/auth";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,6 +11,7 @@ export default async function AdminFotografosPage() {
         <PhotographerManager
           photographers={[]}
           availableProfiles={[]}
+          canManageDemo={false}
           canCreateDemo={false}
           loadError="Configure as variáveis do Supabase para carregar e gerenciar fotógrafos."
         />
@@ -17,32 +19,28 @@ export default async function AdminFotografosPage() {
     );
   }
 
-  const supabase = await createClient();
-  const [photographersResult, profilesResult] = await Promise.all([
+  const [{ role }, supabase] = await Promise.all([getCurrentUser(), createClient()]);
+  const [photographersResult, availableProfilesResult] = await Promise.all([
     supabase
-      .from("photographers")
-      .select("profile_id, especialidade, portfolio_url, ativo, created_at, profiles!photographers_profile_id_fkey(nome, telefone)")
+      .from("photographer_management_directory")
+      .select("*")
       .order("created_at", { ascending: false }),
     supabase
-      .from("profiles")
+      .from("available_photographer_profiles")
       .select("*")
-      .neq("role", "admin")
       .order("nome", { ascending: true }),
   ]);
-  const photographerIds = new Set((photographersResult.data ?? []).map((photographer) => photographer.profile_id));
-  const availableProfiles = (profilesResult.data ?? []).filter(
-    (profile) => profile.role === "cliente" && !photographerIds.has(profile.id),
-  );
-  const loadError = photographersResult.error || profilesResult.error
-    ? "Não foi possível carregar os fotógrafos e usuários disponíveis. Tente novamente."
+  const loadError = photographersResult.error || availableProfilesResult.error
+    ? "Não foi possível carregar os fotógrafos e perfis disponíveis. Tente novamente."
     : undefined;
 
   return (
     <PagePlaceholder titulo="Fotógrafos" descricao="Gerencie os perfis e portfólios da equipe de fotografia.">
       <PhotographerManager
         photographers={photographersResult.data ?? []}
-        availableProfiles={availableProfiles}
-        canCreateDemo={Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)}
+        availableProfiles={availableProfilesResult.data ?? []}
+        canManageDemo={role === "admin"}
+        canCreateDemo={role === "admin" && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY)}
         loadError={loadError}
       />
     </PagePlaceholder>
